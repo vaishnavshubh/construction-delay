@@ -383,8 +383,7 @@ li{margin:4px 0;max-width:72ch}
 </div></section>
 
 <footer class="foot band" id="contact"><div class="wrap">
- <h2 id="foot_h">Let's talk</h2>
- <p id="foot_p">I'm looking for Business Analyst, Analytics Consultant and Data Engineering roles. I'm happy to walk through this project, the code or the modeling choices in more detail.</p>
+ <h2 id="foot_h">Contact</h2>
  <div class="contact" id="contactlinks"></div>
  <p style="margin-top:22px;font-size:14px;color:#c9dbf7;max-width:none">This project is a recreation of the construction-delay analytics project I delivered at Alliant Infotech, rebuilt with synthetic data. No client data appears on this page. "Real" results are from the original engagement; all charts and model metrics come from the recreation<span id="buildref"></span>.</p>
 </div></footer>
@@ -413,7 +412,7 @@ if(P.email) links.push(`<a href="mailto:${esc(P.email)}">${esc(P.email)}</a>`);
 $('who').innerHTML = (P.name?`<b>${esc(P.name)}</b>`:'') + (P.title?`<span>${esc(P.title)}</span>`:'') + (P.location?`<span>${esc(P.location)}</span>`:'') + links.join('');
 if(!$('who').innerHTML) $('who').style.display='none';
 $('contactlinks').innerHTML = links.join('') || '';
-if(P.name) $('foot_h').textContent = `Let's talk: ${P.name}`;
+if(P.name) $('foot_h').textContent = P.name;
 if(P.name) document.title = `Construction Delay Case Study · ${P.name}`;
 
 /* hero recreation facts */
