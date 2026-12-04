@@ -68,6 +68,14 @@ page = page.replace("/*DATA*/", json.dumps(d, separators=(",", ":"), default=str
 page = re.sub(r"<!--CODE:([^>]+?)-->",
               lambda mm: html.escape((ROOT / mm.group(1)).read_text().rstrip("\n"), quote=False), page)
 (OUT / "index.html").write_text(page)
+
+# recruiter case study (separate page; intentionally no links to or from the blueprint)
+profile = json.loads((ROOT / "site/profile.json").read_text())
+case = (ROOT / "site/case_template.html").read_text()
+case = case.replace("/*DATA*/", json.dumps(d, separators=(",", ":"), default=str).replace("</", "<\\/"))
+case = case.replace("/*PROFILE*/", json.dumps(profile).replace("</", "<\\/"))
+(OUT / "case-study").mkdir(exist_ok=True)
+(OUT / "case-study" / "index.html").write_text(case)
 (OUT / "data.json").write_text(json.dumps(d, indent=1, default=str))   # public copy of the numbers
 (OUT / ".nojekyll").write_text("")
 print(f"_site/index.html: {len(page):,} bytes | classifier deployed: {d['metrics']['meta'].get('deployed_classifier')}"

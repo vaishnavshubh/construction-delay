@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Construction Delay Case Study</title>
+<meta name="description" content="Case study: predicting construction activity overruns three weeks ahead with Python, SQL, BigQuery, LightGBM, SHAP and Power BI.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a portfolio case study a recruiter skims in 60 seconds and an engineer reads in 10 minutes
+   IDEA the same construction drawing set as the blueprint: blueprint field, title block, numbered sheets
+   PICTURE the project's phases drawn as one route of stations on the blueprint field, results beside it
+   COLOUR white sheet, ink, blueprint cobalt field, safety-orange accent, steel-blue data marks
+   TYPE Archivo (drawing-title lettering) + Inter
+   LAYOUT title block across the top with impact figures; phase route full width; sheets below; stacks under 600px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10151c);--ink:light-dark(#14181f,#e8edf3);--mute:light-dark(#5a6472,#9aa6b5);--rule:light-dark(#d9dee5,#2a3440);--panel:light-dark(#f4f6f9,#161e28);--bp:light-dark(#1450a3,#0e2f5c);--bpink:#eaf2ff;--bpline:rgba(255,255,255,.16);--acc:light-dark(#e2580f,#ff8a3d);--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--good:light-dark(#0a7a24,#3cc25a);--bad:light-dark(#c62d2e,#ef6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h2{font-size:clamp(26px,3.2vw,36px);font-weight:800;text-wrap:balance}
+h3{font-size:20px;font-weight:700;margin:26px 0 8px}
+p{margin:0 0 12px;max-width:72ch}
+a{color:var(--s1)}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:280px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--ink)}
+.scroll{overflow-x:auto}
+code{font:13.5px "JetBrains Mono",ui-monospace,monospace;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:12px}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--bp);color:var(--bpink);background-image:linear-gradient(var(--bpline) 1px,transparent 1px),linear-gradient(90deg,var(--bpline) 1px,transparent 1px);background-size:32px 32px}
+.tb{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px 40px;align-items:end;border:2px solid rgba(255,255,255,.55);padding:22px}
+.who{font-size:15px;color:#d6e4fb;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.who b{color:#fff;font-weight:600}
+.who a{color:#fff}
+.tb h1{font-size:clamp(32px,4.6vw,52px);font-weight:800;color:#fff}
+.tb p{color:#d6e4fb;margin:12px 0 0;font-size:17px}
+.facts{border-left:1px solid rgba(255,255,255,.4)}
+.facts h4{margin:0;padding:6px 14px;font:600 13px Inter,sans-serif;color:#fff;background:rgba(255,255,255,.12)}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.fg div{padding:8px 14px;border-bottom:1px solid rgba(255,255,255,.25)}
+.fg b{display:block;font:800 clamp(22px,2.6vw,30px)/1.1 Archivo,sans-serif;color:#fff;white-space:nowrap}
+.fg span{font-size:13px;color:#c9dbf7}
+.route{margin-top:22px;border:2px solid rgba(255,255,255,.55);border-top:0;padding:18px 22px 22px}
+.route .gh{font-size:14px;color:#d6e4fb;margin-bottom:14px}
+.stations{position:relative;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+.stations::before{content:"";position:absolute;left:4%;right:4%;top:17px;height:6px;background:var(--acc);border-radius:3px}
+.st{position:relative;text-align:center;text-decoration:none;color:#fff;display:grid;justify-items:center;gap:8px;padding-bottom:4px}
+.st i{width:40px;height:40px;border-radius:50%;background:#fff;border:6px solid var(--acc);display:grid;place-items:center;font:800 14px Archivo,sans-serif;color:var(--bp);font-style:normal;z-index:1;transition:transform .2s}
+.st:hover i,.st:focus-visible i{transform:scale(1.12)}
+.st b{font:700 14px/1.2 Archivo,sans-serif}
+.st span{font-size:12.5px;color:#c9dbf7;line-height:1.35}
+@media(max-width:900px){.tb{grid-template-columns:minmax(0,1fr)}.facts{border-left:0;border-top:1px solid rgba(255,255,255,.4)}}
+@media(max-width:760px){.stations{grid-template-columns:minmax(0,1fr);gap:10px}.stations::before{left:17px;right:auto;top:20px;bottom:20px;width:6px;height:auto}.st{grid-template-columns:40px minmax(0,1fr);text-align:left;justify-items:start;column-gap:12px;align-items:center}.st i{grid-row:span 2}.route{padding:14px}.tb{padding:16px}}
+</style>
+<header class="hero band" id="top">
+ <div class="wrap">
+  <div class="tb">
+   <div>
+    <div class="who" id="who"></div>
+    <h1>Predicting construction delays three weeks before they happen</h1>
+    <p>As the Business Analyst on this project, I turned scattered schedule, weather, crew and subcontractor records into an early-warning system. Every week it tells site managers which upcoming work is likely to slip and why, with a realistic finish date for each project.</p>
+   </div>
+   <div class="facts">
+    <h4>At Alliant Infotech (real project)</h4>
+    <div class="fg"><div><b>15%</b><span>fewer project delays</span></div><div><b>~$350K</b><span>saved per year for the client</span></div></div>
+    <h4>Recreation (synthetic data)</h4>
+    <div class="fg" id="facts2"></div>
+   </div>
+  </div>
+  <div class="route" aria-label="Project phases">
+   <div class="gh">How the project ran, phase by phase (select a station to jump to it)</div>
+   <div class="stations" id="stations"></div>
+  </div>
+ </div>
+</header>
+
+<style>
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+.nav .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:8px max(5vw,16px);white-space:nowrap}
+.nav a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:8px 10px;border-radius:6px}
+.nav a:hover,.nav a:focus-visible{background:var(--panel)}
+@media(max-width:900px){.nav{position:static}}
+.sheet{border-top:1px solid var(--rule)}
+.sheet:nth-of-type(even){background:var(--panel)}
+.shead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start;margin-bottom:18px}
+.sno{font:800 15px/1 Archivo,sans-serif;color:#fff;background:var(--bp);padding:10px 12px;border-radius:4px;white-space:nowrap}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 40px}
+.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media(max-width:900px){.cols,.cols3{grid-template-columns:minmax(0,1fr)}}
+.why{border-left:3px solid var(--acc);padding:4px 0 4px 14px;margin:14px 0}
+.card{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:16px}
+.sheet:nth-of-type(odd) .card{background:var(--panel)}
+.card h4{margin:0 0 6px;font:700 17px Archivo,sans-serif}
+.card p{font-size:15px;margin:0}
+ul{padding-left:1.25em;margin:0 0 12px}
+li{margin:4px 0;max-width:72ch}
+.note{font-size:14px;color:var(--mute)}
+.recreate{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;border:2px solid var(--acc);border-radius:8px;padding:14px 16px;background:color-mix(in srgb,var(--acc) 7%,var(--bg))}
+.recreate b.tag{font:800 13px Archivo,sans-serif;color:#fff;background:var(--acc);padding:6px 10px;border-radius:4px;white-space:nowrap}
+.recreate p{margin:0;max-width:none}
+.tech{background:var(--panel);border-radius:6px;padding:10px 12px;font-size:14.5px;margin-top:10px}
+.tech b{font-weight:600}
+</style>
+<nav class="nav" aria-label="Sections"><div class="scroll" id="nav"></div></nav>
+
+<section class="sheet band" id="summary"><div class="wrap">
+ <div class="recreate"><b class="tag">Recreation</b><p><b>This project is a recreation of a project I delivered at Alliant Infotech, rebuilt with synthetic data.</b> The client's data is confidential, so I regenerated a realistic dataset with the same structure and delay patterns and rebuilt the full solution end to end. Results labelled "real" come from the original engagement. Every chart and model metric on this page comes from the recreation.</p></div>
+ <div class="shead" style="margin-top:28px"><span class="sno">01</span><div><h2>The project in 30 seconds</h2></div></div>
+ <div class="cols3">
+  <div class="card"><h4>The problem</h4><p>A Mumbai construction company kept finishing projects late. Each late day meant extra site overhead and contractual penalties, and clients were unhappy. Managers found out about slips when it was already too late to act.</p></div>
+  <div class="card"><h4>What I built</h4><p>A data warehouse that combines schedules, weather, crews, subcontractors and deliveries. On top of it, a model that flags risky activities three weeks ahead with a reason in plain English, plus a Power BI dashboard that managers use in their weekly planning meeting.</p></div>
+  <div class="card"><h4>The result</h4><p>At Alliant, project delays fell by 15%, saving the client about $350,000 a year, and client satisfaction improved. The analysis showed that poor subcontractor performance and bad weather were the main causes.</p></div>
+ </div>
+ <h3>My role: Business Analyst, end to end</h3>
+ <div class="cols">
+  <ul>
+   <li>Interviewed project directors, site managers and planners to define the problem, what counts as a delay, and how success would be measured</li>
+   <li>Gathered and joined data on resource allocation, weather and subcontractor performance into one database</li>
+   <li>Ran the exploratory analysis that identified the main delay drivers</li>
+  </ul>
+  <ul>
+   <li>Built and validated the predictive models, and chose the alert threshold with the managers who use it</li>
+   <li>Designed and built the Power BI dashboard used in weekly planning meetings</li>
+   <li>Presented findings to stakeholders and tracked the impact after launch</li>
+  </ul>
+ </div>
+</div></section>
+
+<style>
+.coststrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin:12px 0}
+.coststrip div{background:var(--bp);color:#fff;padding:14px}
+.coststrip div:last-child{background:var(--acc)}
+.coststrip b{display:block;font:800 clamp(22px,2.6vw,30px)/1.1 Archivo,sans-serif}
+.coststrip span{font-size:13.5px;color:#eef3fb}
+@media(max-width:700px){.coststrip{grid-template-columns:minmax(0,1fr)}}
+.decomp{display:grid;gap:8px;margin:12px 0}
+.drow{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.dtrack{display:flex;height:30px;border-radius:4px;overflow:hidden;gap:2px}
+.dtrack div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden}
+</style>
+<section class="sheet band" id="problem"><div class="wrap">
+ <div class="shead"><span class="sno">02</span><div><h2>Why delays were expensive, and why they were hard to see coming</h2></div></div>
+ <div class="cols">
+  <div>
+   <p>Construction schedules are chains: when one activity finishes late, everything after it starts late. Small overruns on individual tasks add up along the <b>critical path</b>, the chain of work that sets the finish date.</p>
+   <p>Managers already met every week to plan the next three weeks of work. What they lacked was a reliable signal about which of those upcoming activities were likely to overrun, so they could add crew, change a subcontractor, reorder work or order materials early.</p>
+   <p class="note">Cost figures here use the recreated portfolio's averages, not the client's.</p>
+  </div>
+  <div>
+   <div class="coststrip" id="coststrip"></div>
+   <h3 style="margin-top:18px">What the model predicts</h3>
+   <p>An activity's delay has two parts. The slip it inherits from earlier work is already visible in the schedule. Its own overrun is the part nobody can see yet, so that's what the model predicts.</p>
+   <div class="decomp" id="decomp"></div>
+  </div>
+ </div>
+</div></section>
+
+<style>
+.phase{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) minmax(0,1fr);gap:16px 28px;padding:18px 0;border-bottom:1px solid var(--rule)}
+.phase:last-child{border-bottom:0}
+.phase h3{margin:0;font-size:19px}
+.phase .k{font:700 13px Inter,sans-serif;color:var(--acc);margin-bottom:4px}
+.phase p{margin:0 0 8px;font-size:15.5px}
+.phase .tech{margin-top:0}
+@media(max-width:900px){.phase{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sheet band" id="approach"><div class="wrap">
+ <div class="shead"><span class="sno">03</span><div><h2>How I ran it: nine phases from problem definition to proven impact</h2></div></div>
+ <p class="note">Each phase has a plain-English summary and, beside it, the technical detail.</p>
+ <div id="phases"></div>
+</div></section>
+
+<style>
+.stackg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin:14px 0}
+.lane{position:relative;display:grid;gap:8px;align-content:start}
+.lane h4{margin:0;font:700 14px Archivo,sans-serif;color:#fff;background:var(--bp);padding:8px 10px;border-radius:4px}
+.lane:not(:last-child)::after{content:"";position:absolute;right:-12px;top:12px;border:7px solid transparent;border-left:9px solid var(--acc)}
+.box{border:1px solid var(--rule);border-radius:6px;padding:8px 10px;background:var(--bg);font-size:14px}
+.box b{display:block;font-size:14.5px}
+.box span{color:var(--mute);font-size:13px}
+.box.orig{border-left:4px solid var(--bp)}
+.box.add{border-left:4px solid var(--acc)}
+.keyl{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;margin-top:6px}
+.keyl i{display:inline-block;width:14px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:6px}
+@media(max-width:900px){.stackg{grid-template-columns:minmax(0,1fr)}.lane:not(:last-child)::after{right:auto;left:16px;top:auto;bottom:-14px;border:8px solid transparent;border-top:9px solid var(--acc)}}
+</style>
+<section class="sheet band" id="stack"><div class="wrap">
+ <div class="shead"><span class="sno">04</span><div><h2>Tech stack: SQL in the warehouse, Python for the models, Power BI for the people who act</h2></div></div>
+ <div class="stackg" id="stackg"></div>
+ <div class="keyl"><span><i style="background:var(--bp)"></i>Used in the original project</span><span><i style="background:var(--acc)"></i>Added in the recreation to bring it up to current practice</span></div>
+ <h3>Why these choices</h3>
+ <div class="scroll"><table class="stack"><thead><tr><th>Choice</th><th>Reason</th></tr></thead><tbody id="whyrows"></tbody></table></div>
+</div></section>
+
+<style>
+.rows{display:grid;gap:6px}
+.r{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14px}
+.r .t{height:20px;background:color-mix(in srgb,var(--rule) 45%,transparent);border-radius:0 4px 4px 0}
+.r .t i{display:block;height:100%;background:var(--s1);border-radius:0 4px 4px 0}
+.r .t i.hi{background:var(--acc)}
+.r .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chart{border:1px solid var(--rule);border-radius:8px;padding:16px;background:var(--bg)}
+.chart h4{margin:0 0 4px;font:700 16px Archivo,sans-serif}
+.chart .sub{font-size:13.5px;color:var(--mute);margin-bottom:10px}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-bottom:6px}
+.lg i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.find{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;margin:6px 0}
+.find b.n{font:800 22px Archivo,sans-serif;color:var(--acc);min-width:1.4em}
+.find p{margin:0}
+</style>
+<section class="sheet band" id="findings"><div class="wrap">
+ <div class="shead"><span class="sno">05</span><div><h2 id="h_find">Findings: weather and subcontractors drive the delays, and the monsoon multiplies them</h2></div></div>
+ <div class="cols">
+  <div class="chart"><h4>Every project finished late</h4><div class="sub">Days late at handover vs the baseline plan, recreated portfolio of 120 projects</div><div class="fig" id="f_hist" style="min-height:250px"></div></div>
+  <div class="chart"><h4>Outdoor work overruns far more in the monsoon</h4><div class="sub">Top: average rainfall by month. Bottom: average overrun of outdoor activities (% of planned duration)</div><div class="fig" id="f_rain" style="min-height:120px"></div><div class="fig" id="f_season" style="min-height:150px"></div></div>
+  <div class="chart"><h4>What site teams logged as the main cause</h4><div class="sub">Share of overrunning activities, by primary recorded cause</div><div class="rows" id="f_cause"></div></div>
+  <div class="chart"><h4>Foundation and envelope work overrun most often</h4><div class="sub">Share of activities with a significant overrun, by phase</div><div class="rows" id="f_phase"></div></div>
+ </div>
+ <h3>What the analysis showed</h3>
+ <div id="findlist"></div>
+</div></section>
+
+<style>
+.tx{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.tx{grid-template-columns:minmax(0,1fr)}}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpis div{border:1px solid var(--rule);border-radius:6px;padding:10px 12px}
+.kpis b{display:block;font:800 clamp(24px,3vw,32px)/1.1 Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.kpis span{font-size:13px;color:var(--mute)}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.on{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.pill.off{background:color-mix(in srgb,var(--rule) 60%,transparent);color:var(--mute)}
+.pill.dep{background:color-mix(in srgb,var(--s1) 18%,transparent);color:var(--s1)}
+</style>
+<section class="sheet band" id="model"><div class="wrap">
+ <div class="shead"><span class="sno">06</span><div><h2 id="h_model">Model results</h2></div></div>
+ <div class="cols">
+  <div>
+   <p><b>In plain terms:</b> three weeks before an activity starts, the model gives it a risk score. If the score passes a threshold agreed with managers, the activity appears on the alert list. A second model estimates how many days it is likely to slip: a likely case (P50) and a bad case (P90).</p>
+   <div class="kpis" id="mk"></div>
+  </div>
+  <div>
+   <p><b>For the technical reader:</b> I compared a baseline, L2 logistic regression and LightGBM. Validation was rolling-origin by year (train on years before Y, validate on Y, for 2021–2023), and 2024–2025 was held out as the test set. Every feature was computed as of a snapshot date 21 days before the activity starts, so the model never sees future information. Rates from small samples, such as a subcontractor with only 2 jobs, are pulled toward the average with empirical-Bayes smoothing. The deployed model is whichever scores the higher PR-AUC on the test set.</p>
+   <div class="scroll"><table id="restbl"></table></div>
+  </div>
+ </div>
+ <div class="cols" style="margin-top:20px">
+  <div class="chart"><h4>Both models far outperform the baseline</h4><div class="sub">Precision–recall on the held-out 2024–2025 test set. Higher and further right is better.</div><div class="lg" id="prlg"></div><div class="fig" id="f_pr" style="min-height:290px"></div></div>
+  <div class="chart"><h4>Choosing the alert threshold with managers</h4><div class="sub">Drag it to see the trade-off between catching overruns and raising false alarms</div>
+   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><label for="thr" style="font-weight:600;font-size:14px">Threshold</label><input type="range" id="thr" min="0.05" max="0.95" step="0.01" style="accent-color:var(--acc);width:min(260px,100%);height:44px"><b id="thrv"></b></div>
+   <div class="kpis" id="thrk"></div></div>
+ </div>
+</div></section>
+
+<style>
+.sc{display:grid;gap:3px;font-size:13px}
+.scr{display:grid;grid-template-columns:minmax(0,5.5em) minmax(0,4.5em) minmax(0,1fr) 3.4em;gap:8px;align-items:center}
+.sct{position:relative;height:16px}
+.sct .ci{position:absolute;top:7px;height:2px;background:var(--mute)}
+.sct .pt{position:absolute;top:3px;width:10px;height:10px;border-radius:50%;margin-left:-5px;background:var(--s1);border:2px solid var(--bg)}
+.sct .pt.w{background:var(--bad)}
+.sct .pt.b{background:var(--good)}
+.sct .avg{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--acc)}
+</style>
+<section class="sheet band" id="explain"><div class="wrap">
+ <div class="shead"><span class="sno">07</span><div><h2 id="h_explain">Explaining the predictions, so managers trust and act on them</h2></div></div>
+ <div class="cols" id="shapblock">
+  <div class="chart"><h4>What drives overrun risk (SHAP)</h4><div class="sub">Each dot is one activity. Dots right of the line raised its risk. Colour is the feature's own value: blue low, orange high, grey for categories.</div><div class="fig" id="f_swarm" style="min-height:340px"></div></div>
+  <div class="chart"><h4>Why one activity was flagged</h4><div class="sub" id="wf_s"></div><div class="rows" id="f_wf"></div><p class="note" id="wf_n" style="margin:10px 0 0"></p></div>
+ </div>
+ <div class="cols" id="impfallback" style="display:none"><div class="chart"><h4>What the model relies on</h4><div class="sub" id="impsub"></div><div class="rows" id="f_imp"></div></div></div>
+ <div class="why"><b>Associated with, not proof of cause.</b> SHAP shows what the model relies on. I presented weather and subcontractor performance as root causes only after site managers confirmed them from experience.</div>
+ <div class="chart"><h4 id="sc_t">Subcontractor scorecard, fair to small samples</h4><div class="sub">Dot = smoothed late rate; line = 90% interval; orange line = company average. Red: reliably worse than average. Green: reliably better. Blue: not enough evidence either way.</div><div class="sc" id="f_sc"></div></div>
+</div></section>
+
+<style>
+.dash{border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:var(--bg);font-size:13.5px}
+.dbar{background:#252a33;color:#fff;padding:8px 14px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.dbar b{font-family:Archivo,sans-serif}
+.dbar span{color:#b9c3d1}
+.dtabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--rule);padding:0 10px}
+.dtabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px;font:500 13.5px Inter,sans-serif;color:var(--mute);cursor:pointer;min-height:44px}
+.dtabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.dtabs button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.dbody{padding:14px;display:grid;gap:14px}
+.dk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.dk div{border:1px solid var(--rule);border-radius:6px;padding:10px}
+.dk b{display:block;font:800 24px Archivo,sans-serif}
+.dk span{color:var(--mute);font-size:12.5px}
+@media(max-width:700px){.dk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fc{display:grid;gap:5px}
+.fcr{display:grid;grid-template-columns:minmax(0,4.5em) minmax(0,1fr) 7.5em;gap:8px;align-items:center}
+.fct{position:relative;height:16px}
+.fct .a{position:absolute;top:0;height:16px;background:var(--mute);opacity:.55}
+.fct .b{position:absolute;top:0;height:16px;background:var(--s1)}
+.fct .c{position:absolute;top:7px;height:2px;background:var(--s1)}
+.fct .d{position:absolute;top:2px;width:2px;height:12px;background:var(--s1)}
+.week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;margin:14px 0}
+.week div{background:var(--bg);border:1px solid var(--rule);padding:10px;font-size:14px}
+.week b{display:block;font:700 15px Archivo,sans-serif;margin-bottom:4px}
+.week div.k{border-color:var(--acc);border-width:2px}
+@media(max-width:800px){.week{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sheet band" id="dashboard"><div class="wrap">
+ <div class="shead"><span class="sno">08</span><div><h2>The dashboard and the weekly routine it plugs into</h2></div></div>
+ <p>A model is only useful if someone acts on it. I designed the output around the meeting managers already held every Monday: a one-screen alert list sorted by risk, with the reason in words, plus a forecast finish date for every project as a range rather than a single date.</p>
+ <div class="week" id="week"></div>
+ <p class="note">Recreated Power BI report filled with real output from the recreation (week of 5 July 2024). Select the tabs.</p>
+ <div class="dash"><div class="dbar"><b>Delay Early Warning</b><span>Scored Fri 5 Jul 2024</span><span>All zones · All project types</span></div><div class="dtabs" role="tablist" id="dtabs"></div><div class="dbody" id="dbody"></div></div>
+</div></section>
+
+<style>
+.imp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media(max-width:860px){.imp{grid-template-columns:minmax(0,1fr)}}
+.ip{border-radius:8px;padding:18px;border:1px solid var(--rule);background:var(--bg)}
+.ip.real{border-top:6px solid var(--bp)}
+.ip.syn{border-top:6px solid var(--acc)}
+.ip h3{margin:0 0 4px}
+.ip .sub{font-size:13.5px;color:var(--mute);margin-bottom:12px}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.big div{border:1px solid var(--rule);border-radius:6px;padding:12px}
+.big b{display:block;font:800 clamp(28px,3.6vw,40px)/1 Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.big span{font-size:13.5px;color:var(--mute)}
+.ip.real .big b{color:var(--bp)}
+.ip.syn .big b{color:var(--acc)}
+.mon{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:800px){.mon{grid-template-columns:minmax(0,1fr)}}
+.badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:13px;font-weight:600;margin-left:8px}
+.badge.ok{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.badge.no{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.r .t i.w{background:var(--s2)}
+.r .t i.x{background:var(--bad)}
+</style>
+<section class="sheet band" id="impact"><div class="wrap">
+ <div class="shead"><span class="sno">09</span><div><h2>Impact: fewer delays for the client, and a rebuild that holds up on new data</h2></div></div>
+ <div class="imp">
+  <div class="ip real"><h3>Real results at Alliant Infotech</h3><div class="sub">Original engagement for a Mumbai construction client</div>
+   <div class="big"><div><b>15%</b><span>reduction in project delays</span></div><div><b>~$350K</b><span>estimated annual savings</span></div></div>
+   <ul style="margin-top:12px"><li>Construction managers used the real-time dashboard to monitor progress and keep to timelines</li><li>Client satisfaction improved as deliveries became more predictable</li><li>Identified poor subcontractor performance and adverse weather as the main delay drivers</li></ul></div>
+  <div class="ip syn"><h3>Recreation results (synthetic data)</h3><div class="sub">Measured on the 2024–2025 test set the model never saw during training</div>
+   <div class="big" id="synbig"></div>
+   <ul style="margin-top:12px" id="synlist"></ul></div>
+ </div>
+ <h3>How the impact was measured</h3>
+ <div class="cols">
+  <p>"Delays went down after launch" isn't proof on its own: the monsoon could simply have been mild that year. In the recreation I wrote the measurement as a pilot: compare the change in delay at sites using the alerts with the change at similar sites that aren't, so anything that hits both groups, like weather, cancels out. Savings = days saved × (daily site overhead + daily contractual penalty), with both rates confirmed by finance.</p>
+  <div class="why" style="margin-top:0"><b>Keeping it working after launch.</b> Every month the pipeline checks whether incoming data has shifted away from the training data and whether recall on finished activities is holding up. The two checks below show it working: healthy in late 2024, then flagging a retrain in mid-2025 when the mix of projects changed.</div>
+ </div>
+ <div class="mon" id="mon"></div>
+</div></section>
+
+<style>
+.skills{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.skills span{border:1px solid var(--rule);background:var(--bg);border-radius:16px;padding:5px 12px;font-size:14px}
+.foot{background:var(--bp);color:#d6e4fb}
+.foot a{color:#fff}
+.foot h2{color:#fff}
+.contact{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:14px;font-size:16px}
+</style>
+<section class="sheet band" id="lessons"><div class="wrap">
+ <div class="shead"><span class="sno">10</span><div><h2>What I learned, and the skills this project shows</h2></div></div>
+ <div class="cols3">
+  <div class="card"><h4>Define the decision first</h4><p>Asking managers what they would do with a three-week warning shaped everything: the target, the horizon and the dashboard. It also explains why the model predicts the activity's own overrun, not the delay the schedule already shows.</p></div>
+  <div class="card"><h4>Guard against leakage</h4><p>A model fed the actual rainfall during an activity looks brilliant in testing and fails in real use. I built every feature only from what was knowable three weeks ahead (seasonal rain probability, job history up to that date), so the test results reflect real-world performance.</p></div>
+  <div class="card"><h4>Simple can win</h4><p id="lesson3">Logistic regression matched LightGBM on this data and is easier to explain. I always compare against a baseline and pick the model on held-out data, not on how sophisticated it is.</p></div>
+ </div>
+ <h3>Skills demonstrated</h3>
+ <div class="skills" id="skills"></div>
+</div></section>
+
+<footer class="foot band" id="contact"><div class="wrap">
+ <h2 id="foot_h">Let's talk</h2>
+ <p id="foot_p">I'm looking for Business Analyst, Analytics Consultant and Data Engineering roles. I'm happy to walk through this project, the code or the modeling choices in more detail.</p>
+ <div class="contact" id="contactlinks"></div>
+ <p style="margin-top:22px;font-size:14px;color:#c9dbf7;max-width:none">This project is a recreation of the construction-delay analytics project I delivered at Alliant Infotech, rebuilt with synthetic data. No client data appears on this page. "Real" results are from the original engagement; all charts and model metrics come from the recreation<span id="buildref"></span>.</p>
+</div></footer>
+
+<script>
+{
+const D = /*DATA*/;
+const PROFILE = /*PROFILE*/;
+const $ = id => document.getElementById(id);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = (v, d=0) => (v*100).toFixed(d) + '%';
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const narrow = () => innerWidth < 520;
+const avg = a => a.reduce((s,x)=>s+x,0)/a.length;
+const M = D.metrics.classification, LR = M['Logistic regression'], GB = M['Gradient boosting'], BL = M['Baseline (phase x type)'];
+const DEP = D.metrics.meta.deployed_classifier, DM = M[DEP];
+const HASLGB = /lightgbm/i.test(D.metrics.meta.gbm_library), GBLIB = HASLGB ? 'LightGBM' : 'Gradient boosting';
+const NAMES = {'Baseline (phase x type)':'Baseline','Logistic regression':'Logistic regression','Gradient boosting':GBLIB};
+const pd = D.eda.project_delay_days, R = D.metrics.regression;
+function svgIn(el, draw){ const s=document.createElementNS('http://www.w3.org/2000/svg','svg'); el.appendChild(s); const f=()=>draw(s, el.clientWidth, el.clientHeight); const ro=new ResizeObserver(f); ro.observe(el); }
+
+/* header: name and links from site/profile.json, shown only when filled in */
+const P = PROFILE || {};
+const links = [['linkedin','LinkedIn'],['github','GitHub'],['portfolio','Portfolio']].filter(([k])=>P[k]).map(([k,l])=>`<a href="${esc(P[k])}">${l}</a>`);
+if(P.email) links.push(`<a href="mailto:${esc(P.email)}">${esc(P.email)}</a>`);
+$('who').innerHTML = (P.name?`<b>${esc(P.name)}</b>`:'') + (P.title?`<span>${esc(P.title)}</span>`:'') + (P.location?`<span>${esc(P.location)}</span>`:'') + links.join('');
+if(!$('who').innerHTML) $('who').style.display='none';
+$('contactlinks').innerHTML = links.join('') || '';
+if(P.name) $('foot_h').textContent = `Let's talk: ${P.name}`;
+if(P.name) document.title = `Construction Delay Case Study · ${P.name}`;
+
+/* hero recreation facts */
+$('facts2').innerHTML = [[pct(DM.recall)+' / '+pct(DM.precision),'of overruns caught / of alerts correct, 3 weeks ahead'],[D.fc.mae+' days','finish-date forecast error (vs '+D.fc.naive+' naive)']].map(([b,s])=>`<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+
+/* phase route + nav */
+const PH = [
+ ['p1','Discover','problem, KPIs'],['p2','Architect','GCP design'],['p3','Engineer','warehouse, dbt'],['p4','Explore','EDA'],
+ ['p5','Features','no leakage'],['p6','Model','LR, LightGBM'],['p7','Explain','SHAP, scorecard'],['p8','Deliver','Power BI, weekly job'],['p9','Measure','impact, drift']];
+$('stations').innerHTML = PH.map(([id,b,s],i)=>`<a class="st" href="#${id}"><i>${i+1}</i><b>${b}</b><span>${s}</span></a>`).join('');
+$('nav').innerHTML = [['summary','Summary'],['problem','Problem'],['approach','Approach'],['stack','Tech stack'],['findings','Findings'],['model','Model'],['explain','Explainability'],['dashboard','Dashboard'],['impact','Impact'],['lessons','Lessons'],['contact','Contact']].map(([i,n])=>`<a href="#${i}">${n}</a>`).join('');
+
+/* cost strip + decomposition */
+const perDay = D.proj.avg_overhead + D.proj.avg_ld;
+$('coststrip').innerHTML = [[Math.round(pd.mean)+' days','average project delay (recreated portfolio)'],['$'+fmt(perDay),'cost per late day: site overhead + contractual penalty'],['$'+fmt(perDay*pd.mean/1000)+'K','average cost of delay per project']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+const dec = [['Planned',[[35,'var(--s1)','35 days planned']]],['Actual',[[35,'var(--s1)','35 planned'],[12,'#7d8796','12 inherited'],[9,'var(--acc)','9 own']]]];
+$('decomp').innerHTML = dec.map(([l,segs])=>`<div class="drow"><span>${l}</span><div class="dtrack" style="width:${segs.reduce((s,x)=>s+x[0],0)/56*100}%">${segs.map(([v,c,t])=>`<div style="flex:${v};background:${c}" title="${t}">${t}</div>`).join('')}</div></div>`).join('')+`<div class="drow"><span></span><span class="note">Example: facade installation. The model predicts the 9.</span></div>`;
+
+/* phases */
+const PHASES = [
+ ['p1','Discover and define','Interviewed directors, site managers, planners and finance to find the decision a three-week warning would change. Agreed what counts as a delay and how success would be measured.','Target = the activity\'s own overrun (actual − planned duration). Significant = over max(3 days, 15% of duration). Horizon = 3 weeks, matching the look-ahead meeting. KPIs: delay days, cost of delay, recall/precision, alert follow-through.'],
+ ['p2','Design the architecture','Planned how data would flow from source systems to the dashboard, keeping the client\'s data in India.','Cloud Storage landing zone → BigQuery raw / staging / marts datasets in asia-south1 → Python models → Power BI over a star schema.'],
+ ['p3','Build the data foundation','Combined schedules, weather, crew levels, subcontractor history, change orders and material deliveries into one clean, tested database.','8 source tables loaded with bq load; SQL models in dbt with tests on keys, relationships, valid categories and date logic; weather from the Open-Meteo API.'],
+ ['p4','Explore the data','Looked for patterns with the people who know the sites, before any modeling, to check that the data matched reality.','Delay distributions, seasonality, phase and cause breakdowns, subcontractor spread and class balance (34% positive), so the right metrics were chosen.'],
+ ['p5','Engineer the features','Turned raw records into signals a planner would recognise: the subcontractor\'s track record, rain expected in the season, recent crew shortages, open design changes.','Every feature computed as of the snapshot date (start − 21 days). Climatology instead of actual rain; empirical-Bayes smoothing of small-sample rates.'],
+ ['p6','Build and test the models','Compared simple and advanced models fairly on years they had never seen, then chose the alert threshold with managers.','Baseline vs L2 logistic regression vs LightGBM; rolling-origin validation for 2021–2023, test on 2024–2025; PR-AUC, recall, precision, calibration; quantile models for P50/P90 days.'],
+ ['p7','Explain the predictions','Gave every alert a reason in plain English and built a subcontractor scorecard that is fair to firms with few jobs.','SHAP values for global drivers and per-alert reasons; odds ratios from the logistic model; beta-binomial intervals for subcontractor late rates.'],
+ ['p8','Deliver into the weekly routine','Built the Power BI dashboard around the Monday planning meeting and automated the Friday scoring run.','Containerised scoring job on Cloud Run Jobs, triggered by Cloud Scheduler; results appended to BigQuery; Power BI refreshes from the marts; DAX measures for SPI and cost of delay.'],
+ ['p9','Measure and maintain','Tracked whether delays and costs actually fell, and set rules for when the model needs retraining.','Difference-in-differences pilot design; monthly PSI drift checks against same-season training data; 90-day recall on finished activities; a written retrain rule.']];
+$('phases').innerHTML = PHASES.map(([id,h,plain,tech],i)=>`<div class="phase" id="${id}"><div><div class="k">Phase ${i+1}</div><h3>${h}</h3></div><p>${plain}</p><div class="tech"><b>Technical detail:</b> ${tech}</div></div>`).join('');
+
+/* stack */
+const STACK = [['Collect',[['Schedule exports','Primavera P6 / MS Project',1],['Site reports and ERP','crews, change orders, deliveries',1],['Weather API','Open-Meteo history and forecast',1]]],
+ ['Store',[['Google Cloud Storage','raw landing zone',1],['BigQuery','warehouse: raw, staging, marts',1]]],
+ ['Transform',[['SQL','joins, cleaning, aggregation',1],['dbt','tested, version-controlled models',0]]],
+ ['Model',[['Python: pandas, scikit-learn','features, logistic regression',1],['LightGBM','gradient-boosted trees',0],['SHAP','explanations per prediction',0],['Cloud Run + Scheduler','weekly automated scoring',0]]],
+ ['Deliver',[['Power BI','dashboard and DAX measures',1],['GitHub Actions','rebuilds this page and reruns the pipeline',0]]]];
+$('stackg').innerHTML = STACK.map(([h,bs])=>`<div class="lane"><h4>${h}</h4>${bs.map(([b,s,o])=>`<div class="box ${o?'orig':'add'}"><b>${b}</b><span>${s}</span></div>`).join('')}</div>`).join('');
+$('whyrows').innerHTML = [['BigQuery','Serverless SQL that scales from megabytes to terabytes, with a native Power BI connector and data kept in the Mumbai region'],['SQL for transformations','Joins and cleaning are fastest and easiest to review in the warehouse; dbt adds tests and lineage'],['Logistic regression + LightGBM','One transparent model and one flexible model, compared on held-out years; the better one is deployed'],['SHAP','Turns each prediction into reasons a site manager can check against what they see on site'],['Power BI','The client already worked in Microsoft 365; managers could open it in their existing meeting'],['Cloud Run Jobs','The weekly run takes seconds; you pay per run and there are no servers to maintain']].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('');
+
+/* findings charts */
+svgIn($('f_hist'),(s,W,H)=>{ const h=D.eda.project_delay_hist, n=h.counts.length, L=34,R=20,T=30,B=30, mx=Math.max(...h.counts), bw=(W-L-R)/n, y=v=>T+(H-T-B)*(1-v/mx); let o='';
+  [0,10,20].forEach(v=>{ if(v<=mx) o+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" fill="var(--mute)">${v}</text>`; });
+  h.counts.forEach((c,i)=>{ o+=`<rect x="${L+i*bw+1}" y="${y(c)}" width="${bw-2}" height="${Math.max(0,H-B-y(c))}" rx="3" fill="var(--s1)"><title>${h.edges[i]}–${h.edges[i+1]} days late: ${c} projects</title></rect>`; });
+  h.edges.forEach((e,i)=>{ if(i%(narrow()?4:2)===0) o+=`<text x="${L+i*bw}" y="${H-10}" text-anchor="middle" fill="var(--mute)">${e}</text>`; });
+  const xm=L+(W-L-R)*pd['50%']/h.edges[h.edges.length-1]; o+=`<line x1="${xm}" x2="${xm}" y1="${T-12}" y2="${H-B}" stroke="var(--acc)" stroke-width="2"/><text x="${xm+6}" y="${T-16}">median ${Math.round(pd['50%'])} days</text>`;
+  s.innerHTML=o; });
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function monthBars(el,key,unit,top){ svgIn(el,(s,W,H)=>{ const v=D.eda.seasonality.map(d=>d[key]), mx=Math.max(...v), L=8,R=8,T=18,B=top?6:22, bw=(W-L-R)/12; let o='';
+  v.forEach((x,i)=>{ const h=(H-T-B)*x/mx, m=i>=5&&i<=8; o+=`<rect x="${L+i*bw+2}" y="${H-B-h}" width="${bw-4}" height="${h}" rx="3" fill="${m?'var(--acc)':'var(--s1)'}"><title>${MON[i]}: ${x.toFixed(0)}${unit}</title></rect>`;
+   if(m&&!narrow()&&!top) o+=`<text x="${L+i*bw+bw/2}" y="${H-B-h-5}" text-anchor="middle" font-size="12">${x.toFixed(0)}${unit}</text>`;
+   if(!top) o+=`<text x="${L+i*bw+bw/2}" y="${H-6}" text-anchor="middle" fill="var(--mute)">${narrow()?MON[i][0]:MON[i]}</text>`; }); s.innerHTML=o; }); }
+monthBars($('f_rain'),'avg_monthly_rain_mm',' mm',true); monthBars($('f_season'),'outdoor_overrun_pct','%',false);
+const rows=(el,data,max,fv,hi,cols)=>{ el.innerHTML=data.map(([l,v])=>`<div class="r"${cols?` style="grid-template-columns:${cols}"`:''}><span>${esc(l)}</span><div class="t"><i class="${hi&&hi(l,v)?'hi':''}" style="width:${Math.max(0,v)/max*100}%"></i></div><span class="v">${fv(v)}</span></div>`).join(''); };
+const CN={weather:'Weather',labour_shortage:'Labour shortage',subcontractor:'Subcontractor',material_delay:'Material delay',change_order:'Change order',site_conditions:'Site conditions'};
+rows($('f_cause'),Object.entries(D.eda.causes).map(([k,v])=>[CN[k]||k,v]),0.35,v=>pct(v),(l,v)=>v>0.2);
+const PN={site_prep:'Site prep',foundation:'Foundation',structure:'Structure',envelope:'Envelope',mep:'MEP',finishing:'Finishing',handover:'Handover'};
+rows($('f_phase'),D.eda.by_phase.map(d=>[PN[d.phase],d.pct_significant]),0.6,v=>pct(v),(l,v)=>v>0.4);
+const sea=D.eda.seasonality, dryO=avg(sea.filter(d=>d.month<6||d.month>9).map(d=>d.outdoor_overrun_pct)), wetO=avg(sea.filter(d=>d.month>=6&&d.month<=9).map(d=>d.outdoor_overrun_pct));
+const worse=D.scorecard.filter(d=>d.flag.startsWith('Consistently worse')).length, better=D.scorecard.filter(d=>d.flag.startsWith('Consistently better')).length;
+const topCause=Object.entries(D.eda.causes).sort((a,b)=>b[1]-a[1]);
+$('findlist').innerHTML=[
+ `Delay is many small overruns that add up. The median project finished <b>${Math.round(pd['50%'])} days</b> late, but the typical activity overran by only about ${D.eda.overrun_days['50%']} days. Catching overruns early on critical activities is what moves the finish date.`,
+ `The monsoon is the biggest single pattern. Outdoor activities starting June–September overran by <b>${wetO.toFixed(0)}%</b> of their planned duration, against ${dryO.toFixed(0)}% in dry months. Moving weather-sensitive work or adding buffer is a cheap fix.`,
+ `Weather (${pct(topCause[0][1])}), labour shortages (${pct(D.eda.causes.labour_shortage)}) and subcontractor performance (${pct(D.eda.causes.subcontractor)}) account for most recorded causes. That matches the original project's conclusion: poor subcontractor performance and adverse weather.`,
+ `Subcontractors really do differ. After adjusting for small samples, <b>${worse}</b> are reliably worse than the company average and ${better} reliably better. The rest can't be told apart yet, so it would be unfair to penalise them.`
+].map((t,i)=>`<div class="find"><b class="n">${i+1}</b><p>${t}</p></div>`).join('');
+$('h_find').textContent = `Findings: the monsoon drives outdoor overruns, and ${worse} subcontractors are reliably worse than average`;
+
+/* model */
+$('h_model').textContent = `Model results: ${pct(DM.recall)} of significant overruns caught three weeks ahead, ${pct(DM.precision)} of alerts correct`;
+$('mk').innerHTML = [[pct(DM.recall),'of real overruns flagged in advance'],[pct(DM.precision),'of alerts turned out to be real'],[R.gbm_mae_days+' days','average error of the overrun estimate (baseline '+R.baseline_mae_days+')'],[D.fc.mae+' days','project finish-date error (naive '+D.fc.naive+')']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+$('restbl').innerHTML = `<thead><tr><th>Model</th><th class="n">PR-AUC</th><th class="n">Recall</th><th class="n">Precision</th></tr></thead><tbody>`+Object.entries(M).map(([k,m])=>`<tr><td>${NAMES[k]}${k===DEP?' <span class="pill dep">deployed</span>':''}</td><td class="n">${m.pr_auc.toFixed(2)}</td><td class="n">${pct(m.recall)}</td><td class="n">${pct(m.precision)}</td></tr>`).join('')+'</tbody>';
+const SER=[['Baseline (phase x type)','var(--mute)'],['Logistic regression','var(--s1)'],['Gradient boosting','var(--s2)']];
+$('prlg').innerHTML=SER.map(([n,c])=>`<span><i style="background:${c}"></i>${NAMES[n]}</span>`).join('');
+svgIn($('f_pr'),(s,W,H)=>{ const L=44,R=12,T=10,B=40, X=v=>L+(W-L-R)*v, Y=v=>T+(H-T-B)*(1-v); let o='';
+  [0,.25,.5,.75,1].forEach(v=>{ o+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" fill="var(--mute)">${v*100}%</text>`; if(!narrow()||v%.5===0) o+=`<text x="${X(v)}" y="${H-B+18}" text-anchor="middle" fill="var(--mute)">${v*100}%</text>`; });
+  o+=`<text x="${(L+W-R)/2}" y="${H-4}" text-anchor="middle" fill="var(--mute)">recall (share of overruns caught)</text>`;
+  SER.forEach(([n,c])=>{ const p=D.model.pr_curves[n]; o+=`<polyline fill="none" stroke="${c}" stroke-width="2" points="${p.map(d=>X(d.recall)+','+Y(d.precision)).join(' ')}"><title>${NAMES[n]}</title></polyline>`; });
+  o+=`<circle cx="${X(DM.recall)}" cy="${Y(DM.precision)}" r="5" fill="var(--acc)" stroke="var(--bg)" stroke-width="2"/><text x="${X(DM.recall)-8}" y="${Y(DM.precision)+20}" text-anchor="end">chosen threshold</text>`;
+  s.innerHTML=o; });
+const PR=D.probs, nPos=PR.filter(p=>p[1]).length, thr=$('thr');
+function thrUp(){ const t=+thr.value; $('thrv').textContent=t.toFixed(2); const fl=PR.filter(p=>p[0]>=t), tp=fl.filter(p=>p[1]).length;
+  $('thrk').innerHTML=[[pct(tp/nPos),'of overruns caught'],[pct(fl.length?tp/fl.length:0),'of alerts correct'],[(fl.length/D.test_weeks).toFixed(1),'alerts per week'],[fmt(nPos-tp),'overruns missed']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join(''); }
+thr.value=D.threshold; thr.addEventListener('input',thrUp); thrUp();
+
+/* explain: SHAP (or fallback importance) */
+if(D.model.shap){
+  const SW=D.model.shap.beeswarm, WF=D.model.shap.waterfall, lim=Math.max(...SW.flatMap(f=>f.points.map(p=>Math.abs(p[0]))))*1.05;
+  svgIn($('f_swarm'),(s,W,H)=>{ const sm=narrow(), L=sm?110:210, R=14, T=8, B=34, rh=(H-T-B)/SW.length, X=v=>L+(W-L-R)*(v+lim)/(2*lim); let o=`<line x1="${X(0)}" x2="${X(0)}" y1="${T}" y2="${H-B}" stroke="var(--mute)"/>`; let seed=7; const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+    SW.forEach((f,i)=>{ const yc=T+rh*i+rh/2, nm=f.feature.replace(/_/g,' '); o+=`<text x="${L-8}" y="${yc+4}" text-anchor="end">${esc(nm.length>(sm?14:27)?nm.slice(0,sm?13:26)+'…':nm)}</text>`;
+      f.points.forEach(([v,c])=>{ o+=`<circle cx="${X(v)}" cy="${yc+(rnd()-.5)*rh*.7}" r="2.6" fill="${c===null?'var(--mute)':`color-mix(in srgb,var(--s2) ${Math.round(c*100)}%,var(--s1))`}" opacity=".85"/>`; }); });
+    [-lim*.66,0,lim*.66].forEach(v=>o+=`<text x="${X(v)}" y="${H-B+18}" text-anchor="middle" fill="var(--mute)">${v>0?'+':''}${v.toFixed(1)}</text>`);
+    o+=`<text x="${(L+W-R)/2}" y="${H-2}" text-anchor="middle" fill="var(--mute)">effect on risk (SHAP, log-odds)</text>`; s.innerHTML=o; });
+  $('wf_s').textContent=`${WF.activity}: the riskiest activity in the test set. It starts from the average risk and adds each factor's push.`;
+  const steps=[['average risk (base)',WF.base,0]].concat(WF.contrib.map(c=>[c.feature.replace(/_/g,' ')+' = '+c.value,c.shap,1]),[['all other factors',WF.other,1]]), mx=Math.max(...steps.map(x=>Math.abs(x[1])));
+  $('f_wf').innerHTML=steps.map(([l,v,k])=>`<div class="r" style="grid-template-columns:minmax(0,15em) minmax(0,1fr) 4em"><span>${esc(l)}</span><div class="t" style="background:none;position:relative"><i class="${k&&v>0?'hi':''}" style="position:absolute;height:100%;${v>=0?'left:50%':'right:50%'};width:${Math.abs(v)/mx*50}%;${k?'':'background:var(--mute)'}"></i></div><span class="v">${v>0&&k?'+':''}${v.toFixed(2)}</span></div>`).join('');
+  $('wf_n').textContent=`Total = ${pct(WF.prob)} predicted risk. Orange pushes risk up, blue pulls it down.`;
+  const top=SW.slice(0,2).map(f=>f.feature.replace(/_/g,' '));
+  $('h_explain').textContent=`Explaining the predictions: ${top[0]} and ${top[1]} move risk the most`;
+} else {
+  $('shapblock').style.display='none'; $('impfallback').style.display='';
+  const IMP=D.model.importance.values; $('impsub').textContent=D.model.importance.method;
+  rows($('f_imp'),IMP.slice(0,10).map(d=>[d.feature.replace(/_/g,' '),d.importance]),IMP[0].importance,v=>v.toFixed(3),null,'minmax(0,14em) minmax(0,1fr) 3.6em');
+}
+const SC=[...D.scorecard].sort((a,b)=>b.late_rate_adjusted-a.late_rate_adjusted), avgRate=SC.reduce((s,d)=>s+d.late_jobs,0)/SC.reduce((s,d)=>s+d.jobs,0), scMax=0.8;
+$('f_sc').innerHTML=`<div class="scr note"><span>ID</span><span>Trade</span><span>0% – ${scMax*100}% late</span><span style="text-align:right">Jobs</span></div>`+SC.map(d=>{ const cl=d.flag.startsWith('Consistently worse')?'w':d.flag.startsWith('Consistently better')?'b':'';
+  return `<div class="scr"><span>${esc(d.subcontractor_id)}</span><span>${esc(d.trade)}</span><div class="sct" title="${esc(d.subcontractor_id)}: ${pct(d.late_rate_adjusted)} adjusted (90% interval ${pct(d.late_rate_low90)}–${pct(d.late_rate_high90)}) on ${d.jobs} jobs"><span class="avg" style="left:${avgRate/scMax*100}%"></span><span class="ci" style="left:${d.late_rate_low90/scMax*100}%;width:${(d.late_rate_high90-d.late_rate_low90)/scMax*100}%"></span><span class="pt ${cl}" style="left:${d.late_rate_adjusted/scMax*100}%"></span></div><span style="text-align:right">${d.jobs}</span></div>`; }).join('');
+
+/* dashboard */
+$('week').innerHTML=[['Mon','Look-ahead meeting reviews alerts and assigns actions',1],['Tue–Thu','Site teams act: crews, resequencing, early material orders',0],['Daily','Warehouse refreshes from new site data',0],['Fri','Automated job scores the next three weeks of work',1],['Sat','Dashboard refresh: alerts ready for Monday',0]].map(([d,t,k])=>`<div class="${k?'k':''}"><b>${d}</b>${t}</div>`).join('');
+const FC=[...D.forecast].sort((a,b)=>b.forecast_delay_p50_days-a.forecast_delay_p50_days), fcMax=Math.max(...FC.map(d=>d.forecast_delay_p90_days));
+const TABS={
+ 'Look-ahead alerts':()=>`<div class="scroll"><table class="stack"><thead><tr><th>Project</th><th>Activity</th><th>Starts</th><th class="n">Risk</th><th class="n">Likely / bad case</th><th>Main reason</th></tr></thead><tbody>${D.scores.map(d=>`<tr><td>${esc(d.project_id)}</td><td>${esc(d.activity_name)}</td><td>${esc(d.forecast_start)}</td><td class="n"><span class="pill ${d.alert?'on':'off'}">${pct(d.risk_probability)}</span></td><td class="n">${d.overrun_p50_days} / ${d.overrun_p90_days} days</td><td>${esc(d.top_reason)}</td></tr>`).join('')}</tbody></table></div>`,
+ 'Portfolio forecast':()=>`<div class="dk"><div><b>${FC.length}</b><span>active projects</span></div><div><b>${Math.round(avg(FC.map(d=>d.forecast_delay_p50_days)))} d</b><span>average forecast delay</span></div><div><b>${FC.filter(d=>d.forecast_delay_p50_days>30).length}</b><span>forecast &gt; 30 days late</span></div><div><b>${D.scores.filter(d=>d.alert).length}</b><span>new alerts this week</span></div></div>
+  <div><b style="font-family:Archivo">Forecast completion delay by project</b><div class="note">Grey = delay already locked in; blue = predicted extra (likely case); line to the bad case (P90)</div><div class="fc" style="margin-top:8px">${FC.map(d=>`<div class="fcr"><span>${esc(d.project_id)}</span><div class="fct" title="${esc(d.project_id)}: ${d.current_slip_days} days so far, likely ${d.forecast_delay_p50_days}, bad case ${d.forecast_delay_p90_days}"><span class="a" style="width:${d.current_slip_days/fcMax*100}%"></span><span class="b" style="left:${d.current_slip_days/fcMax*100}%;width:${(d.forecast_delay_p50_days-d.current_slip_days)/fcMax*100}%"></span><span class="c" style="left:${d.forecast_delay_p50_days/fcMax*100}%;width:${(d.forecast_delay_p90_days-d.forecast_delay_p50_days)/fcMax*100}%"></span><span class="d" style="left:${d.forecast_delay_p90_days/fcMax*100}%"></span></div><span style="text-align:right;white-space:nowrap">${d.forecast_delay_p50_days}–${d.forecast_delay_p90_days} d</span></div>`).join('')}</div></div>`,
+ 'Subcontractors':()=>`<div class="scroll"><table><thead><tr><th>Sub</th><th>Trade</th><th class="n">Jobs</th><th class="n">Adjusted late rate</th><th>Flag</th></tr></thead><tbody>${SC.slice(0,8).map(d=>`<tr><td>${esc(d.subcontractor_id)}</td><td>${esc(d.trade)}</td><td class="n">${d.jobs}</td><td class="n">${pct(d.late_rate_adjusted)}</td><td>${esc(d.flag)}</td></tr>`).join('')}</tbody></table></div>`};
+let cur='Look-ahead alerts';
+function dR(){ $('dtabs').innerHTML=Object.keys(TABS).map(k=>`<button role="tab" aria-selected="${k===cur}" data-k="${k}">${k}</button>`).join(''); $('dbody').innerHTML=TABS[cur](); }
+$('dtabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b){cur=b.dataset.k;dR();} }); dR();
+
+/* impact */
+$('synbig').innerHTML=[[pct(DM.recall),'of significant overruns flagged 3 weeks ahead'],[D.fc.mae+' d','finish-date forecast error, vs '+D.fc.naive+' d assuming delay stays flat']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+$('synlist').innerHTML=[`${pct(DM.precision)} of alerts were real overruns, so managers aren't flooded with false alarms`,`Overrun estimates within ${R.gbm_mae_days} days on average, vs ${R.baseline_mae_days} for a simple historical average`,`The bad-case (P90) project forecast covered ${pct(D.fc.cover)} of actual outcomes`].map(x=>`<li>${x}</li>`).join('');
+$('mon').innerHTML=D.mon.map(m=>{ const ok=!m.retrain_recommended, p=m.performance_last_90d;
+  return `<div class="chart"><h4>Check on ${esc(m.as_of)} <span class="badge ${ok?'ok':'no'}">${ok?'Healthy':'Retrain flagged'}</span></h4><div class="sub">Recall ${pct(p.recall)} and precision ${pct(p.precision)} on ${p.resolved_activities} recently finished activities. Largest drift scores (PSI, over 0.25 = investigate):</div>
+  <div class="rows">${m.drift.slice(0,5).map(d=>`<div class="r" style="grid-template-columns:minmax(0,13em) minmax(0,1fr) 3.4em"><span>${esc(d.feature.replace(/_/g,' '))}</span><div class="t"><i class="${d.psi>0.25?'x':d.psi>0.1?'w':''}" style="width:${Math.min(1,d.psi/2)*100}%"></i></div><span class="v">${d.psi.toFixed(2)}</span></div>`).join('')}</div></div>`; }).join('');
+
+/* lessons + skills */
+if(DEP!=='Logistic regression') $('lesson3').textContent=`${GBLIB} edged out logistic regression on this data, but only after a fair comparison against a baseline on held-out years. I pick the model on held-out results, not on how sophisticated it sounds.`;
+else $('lesson3').textContent=`Logistic regression scored ${LR.pr_auc.toFixed(2)} PR-AUC against ${GB.pr_auc.toFixed(2)} for ${GBLIB}, and it is easier to explain. I always compare against a baseline and pick the model on held-out data, not on how sophisticated it sounds.`;
+$('skills').innerHTML=['Stakeholder interviews','Requirements and KPI definition','SQL','BigQuery','dbt','Google Cloud','Python','pandas','scikit-learn','LightGBM','SHAP','Logistic regression','Time-based validation','Feature engineering','Class imbalance metrics','Power BI','DAX','Data modeling (star schema)','Cloud Run','GitHub Actions','A/B and difference-in-differences','Model monitoring','Data storytelling'].map(s=>`<span>${s}</span>`).join('');
+if(D.build && D.build.commit!=='local') $('buildref').innerHTML=` (build ${esc(D.build.commit)})`;
+}
+</script>
+</body>
+</html>
