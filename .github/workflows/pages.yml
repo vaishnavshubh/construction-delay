@@ -1,0 +1,64 @@
+# Rebuilds the whole project on every push and publishes the blueprint page to GitHub Pages:
+# install (incl. LightGBM + SHAP) -> generate data -> features -> EDA -> train -> score -> monitor -> build page
+name: Build and publish blueprint
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-ci.txt
+
+      - name: Check LightGBM and SHAP
+        run: python -c "import lightgbm, shap; print('lightgbm', lightgbm.__version__, '| shap', shap.__version__)"
+
+      - name: Run pipeline
+        run: |
+          python src/01_generate_data.py
+          python src/03_build_features.py
+          python src/04_eda.py
+          python src/05_train_models.py
+          python src/06_score_lookahead.py --as-of 2024-07-05
+          python src/07_monitor.py --as-of 2024-09-30
+          python src/07_monitor.py --as-of 2025-06-30
+
+      - name: Build page
+        run: |
+          python site/build_page.py
+          mkdir -p _site/figures && cp reports/figures/*.png _site/figures/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

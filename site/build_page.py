@@ -1,0 +1,74 @@
+"""
+site/build_page.py
+------------------
+Builds the blueprint web page (_site/index.html) from the pipeline's outputs.
+Every number and chart on the page is read from reports/ and data/ here, and every
+code block is the current file from this repo, so the page never drifts from the code.
+
+Run after the pipeline:  python site/build_page.py
+"""
+import glob
+import html
+import json
+import os
+import re
+from pathlib import Path
+
+import joblib
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "_site"
+OUT.mkdir(exist_ok=True)
+R = ROOT / "reports"
+AS_OF = "2024-07-05"
+
+d = {
+    "eda": json.loads((R / "eda_summary.json").read_text()),
+    "metrics": json.loads((R / "metrics.json").read_text()),
+    "model": json.loads((R / "model_results.json").read_text()),
+    "mon": [json.loads((R / "monitoring_2024-09-30.json").read_text()),
+            json.loads((R / "monitoring_2025-06-30.json").read_text())],
+}
+
+# test-set probabilities of the deployed classifier, for the threshold explorer
+f = pd.read_csv(ROOT / "data/processed/activity_features.csv", parse_dates=["snapshot_date", "planned_finish"])
+t = f[f.snapshot_date >= "2024-01-01"]
+m = joblib.load(ROOT / "models/clf_overrun.joblib")
+p = m["model"].predict_proba(t[m["features"]])[:, 1]
+d["probs"] = [[round(float(a), 3), int(b)] for a, b in zip(p, t.significant_overrun)]
+d["threshold"] = m["threshold"]
+d["test_weeks"] = round((t.snapshot_date.max() - t.snapshot_date.min()).days / 7, 1)
+
+# weekly scoring outputs (dashboard mock-up)
+O = ROOT / "data/outputs"
+d["scores"] = pd.read_csv(O / "activity_risk_scores.csv").round(3).to_dict("records")
+fc = pd.read_csv(O / "project_forecast.csv")
+d["forecast"] = fc.to_dict("records")
+d["scorecard"] = pd.read_csv(O / "subcontractor_scorecard.csv").round(3).to_dict("records")
+
+# how good was the project-completion roll-up? compare with each project's final delay
+final = f[f.is_critical == 1].sort_values("planned_finish").groupby("project_id").finish_delay_days.last()
+j = fc.merge(final.rename("actual"), on="project_id")
+d["fc"] = {"n": int(len(j)),
+           "mae": round(float((j.forecast_delay_p50_days - j.actual).abs().mean()), 1),
+           "naive": round(float((j.current_slip_days - j.actual).abs().mean()), 1),
+           "cover": round(float((j.actual <= j.forecast_delay_p90_days).mean()), 2)}
+
+pr = pd.read_csv(ROOT / "data/raw/projects.csv")
+d["proj"] = {"avg_overhead": float(pr.daily_overhead_usd.mean()), "avg_ld": float(pr.ld_rate_usd_per_day.mean()),
+             "avg_value": float(pr.contract_value_usd.mean()), "n": len(pr)}
+d["rows"] = {os.path.basename(x)[:-4]: sum(1 for _ in open(x)) - 1
+             for x in sorted(glob.glob(str(ROOT / "data/raw/*.csv")))}
+d["build"] = {"commit": os.environ.get("GITHUB_SHA", "local")[:7],
+              "run": os.environ.get("GITHUB_RUN_ID", "")}
+
+page = (ROOT / "site/template.html").read_text()
+page = page.replace("/*DATA*/", json.dumps(d, separators=(",", ":"), default=str).replace("</", "<\\/"))
+page = re.sub(r"<!--CODE:([^>]+?)-->",
+              lambda mm: html.escape((ROOT / mm.group(1)).read_text().rstrip("\n"), quote=False), page)
+(OUT / "index.html").write_text(page)
+(OUT / "data.json").write_text(json.dumps(d, indent=1, default=str))   # public copy of the numbers
+(OUT / ".nojekyll").write_text("")
+print(f"_site/index.html: {len(page):,} bytes | classifier deployed: {d['metrics']['meta'].get('deployed_classifier')}"
+      f" | explainer: {d['metrics']['meta']['explainer']}")

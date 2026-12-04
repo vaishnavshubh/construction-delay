@@ -1,0 +1,30 @@
+name: construction_delay
+version: "1.0"
+config-version: 2
+profile: construction_delay
+
+model-paths: ["models"]
+
+models:
+  construction_delay:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+# profiles.yml (in ~/.dbt/) example:
+# construction_delay:
+#   target: dev
+#   outputs:
+#     dev:
+#       type: bigquery
+#       method: oauth            # uses `gcloud auth application-default login`
+#       project: YOUR_PROJECT_ID
+#       dataset: dbt_dev
+#       location: asia-south1
+#       threads: 4

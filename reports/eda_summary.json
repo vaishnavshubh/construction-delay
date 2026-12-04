@@ -1,0 +1,456 @@
+{
+  "project_delay_days": {
+    "count": 120.0,
+    "mean": 57.3,
+    "std": 23.3,
+    "min": 11.0,
+    "25%": 41.0,
+    "50%": 55.5,
+    "75%": 72.0,
+    "max": 132.0
+  },
+  "pct_projects_late": 1.0,
+  "by_phase": [
+    {
+      "phase": "site_prep",
+      "avg_overrun_days": 3.192,
+      "pct_significant": 0.342
+    },
+    {
+      "phase": "foundation",
+      "avg_overrun_days": 5.05,
+      "pct_significant": 0.512
+    },
+    {
+      "phase": "structure",
+      "avg_overrun_days": 3.124,
+      "pct_significant": 0.302
+    },
+    {
+      "phase": "envelope",
+      "avg_overrun_days": 5.121,
+      "pct_significant": 0.433
+    },
+    {
+      "phase": "mep",
+      "avg_overrun_days": 4.286,
+      "pct_significant": 0.35
+    },
+    {
+      "phase": "finishing",
+      "avg_overrun_days": 3.231,
+      "pct_significant": 0.278
+    },
+    {
+      "phase": "handover",
+      "avg_overrun_days": 2.958,
+      "pct_significant": 0.292
+    }
+  ],
+  "seasonality": [
+    {
+      "month": 1,
+      "outdoor_overrun_pct": 11.74,
+      "avg_monthly_rain_mm": 3.2
+    },
+    {
+      "month": 2,
+      "outdoor_overrun_pct": 15.15,
+      "avg_monthly_rain_mm": 1.5
+    },
+    {
+      "month": 3,
+      "outdoor_overrun_pct": 11.83,
+      "avg_monthly_rain_mm": 2.6
+    },
+    {
+      "month": 4,
+      "outdoor_overrun_pct": 13.84,
+      "avg_monthly_rain_mm": 2.9
+    },
+    {
+      "month": 5,
+      "outdoor_overrun_pct": 16.81,
+      "avg_monthly_rain_mm": 49.6
+    },
+    {
+      "month": 6,
+      "outdoor_overrun_pct": 40.44,
+      "avg_monthly_rain_mm": 564.8
+    },
+    {
+      "month": 7,
+      "outdoor_overrun_pct": 44.81,
+      "avg_monthly_rain_mm": 1060.4
+    },
+    {
+      "month": 8,
+      "outdoor_overrun_pct": 44.66,
+      "avg_monthly_rain_mm": 775.9
+    },
+    {
+      "month": 9,
+      "outdoor_overrun_pct": 33.2,
+      "avg_monthly_rain_mm": 449.3
+    },
+    {
+      "month": 10,
+      "outdoor_overrun_pct": 14.85,
+      "avg_monthly_rain_mm": 62.8
+    },
+    {
+      "month": 11,
+      "outdoor_overrun_pct": 14.98,
+      "avg_monthly_rain_mm": 8.3
+    },
+    {
+      "month": 12,
+      "outdoor_overrun_pct": 13.57,
+      "avg_monthly_rain_mm": 1.9
+    }
+  ],
+  "subcontractor_late_rate": {
+    "count": 40.0,
+    "mean": 0.357,
+    "std": 0.139,
+    "min": 0.085,
+    "25%": 0.287,
+    "50%": 0.33,
+    "75%": 0.427,
+    "max": 0.73
+  },
+  "subcontractors": [
+    {
+      "subcontractor_id": "SUB039",
+      "trade": "finishing",
+      "jobs": 47,
+      "late_rate": 0.085
+    },
+    {
+      "subcontractor_id": "SUB038",
+      "trade": "finishing",
+      "jobs": 34,
+      "late_rate": 0.118
+    },
+    {
+      "subcontractor_id": "SUB030",
+      "trade": "mep",
+      "jobs": 81,
+      "late_rate": 0.16
+    },
+    {
+      "subcontractor_id": "SUB032",
+      "trade": "mep",
+      "jobs": 82,
+      "late_rate": 0.183
+    },
+    {
+      "subcontractor_id": "SUB027",
+      "trade": "mep",
+      "jobs": 72,
+      "late_rate": 0.194
+    },
+    {
+      "subcontractor_id": "SUB002",
+      "trade": "earthwork",
+      "jobs": 34,
+      "late_rate": 0.206
+    },
+    {
+      "subcontractor_id": "SUB031",
+      "trade": "mep",
+      "jobs": 88,
+      "late_rate": 0.216
+    },
+    {
+      "subcontractor_id": "SUB015",
+      "trade": "steel",
+      "jobs": 17,
+      "late_rate": 0.235
+    },
+    {
+      "subcontractor_id": "SUB004",
+      "trade": "earthwork",
+      "jobs": 33,
+      "late_rate": 0.273
+    },
+    {
+      "subcontractor_id": "SUB034",
+      "trade": "finishing",
+      "jobs": 53,
+      "late_rate": 0.283
+    },
+    {
+      "subcontractor_id": "SUB036",
+      "trade": "finishing",
+      "jobs": 45,
+      "late_rate": 0.289
+    },
+    {
+      "subcontractor_id": "SUB012",
+      "trade": "civil",
+      "jobs": 152,
+      "late_rate": 0.296
+    },
+    {
+      "subcontractor_id": "SUB008",
+      "trade": "civil",
+      "jobs": 165,
+      "late_rate": 0.303
+    },
+    {
+      "subcontractor_id": "SUB040",
+      "trade": "finishing",
+      "jobs": 36,
+      "late_rate": 0.306
+    },
+    {
+      "subcontractor_id": "SUB007",
+      "trade": "earthwork",
+      "jobs": 42,
+      "late_rate": 0.31
+    },
+    {
+      "subcontractor_id": "SUB011",
+      "trade": "civil",
+      "jobs": 168,
+      "late_rate": 0.31
+    },
+    {
+      "subcontractor_id": "SUB021",
+      "trade": "facade",
+      "jobs": 42,
+      "late_rate": 0.31
+    },
+    {
+      "subcontractor_id": "SUB033",
+      "trade": "finishing",
+      "jobs": 47,
+      "late_rate": 0.319
+    },
+    {
+      "subcontractor_id": "SUB013",
+      "trade": "civil",
+      "jobs": 152,
+      "late_rate": 0.322
+    },
+    {
+      "subcontractor_id": "SUB010",
+      "trade": "civil",
+      "jobs": 179,
+      "late_rate": 0.33
+    },
+    {
+      "subcontractor_id": "SUB009",
+      "trade": "civil",
+      "jobs": 160,
+      "late_rate": 0.331
+    },
+    {
+      "subcontractor_id": "SUB024",
+      "trade": "facade",
+      "jobs": 43,
+      "late_rate": 0.349
+    },
+    {
+      "subcontractor_id": "SUB035",
+      "trade": "finishing",
+      "jobs": 47,
+      "late_rate": 0.362
+    },
+    {
+      "subcontractor_id": "SUB006",
+      "trade": "earthwork",
+      "jobs": 33,
+      "late_rate": 0.364
+    },
+    {
+      "subcontractor_id": "SUB003",
+      "trade": "earthwork",
+      "jobs": 41,
+      "late_rate": 0.366
+    },
+    {
+      "subcontractor_id": "SUB025",
+      "trade": "facade",
+      "jobs": 32,
+      "late_rate": 0.375
+    },
+    {
+      "subcontractor_id": "SUB014",
+      "trade": "civil",
+      "jobs": 165,
+      "late_rate": 0.394
+    },
+    {
+      "subcontractor_id": "SUB037",
+      "trade": "finishing",
+      "jobs": 51,
+      "late_rate": 0.412
+    },
+    {
+      "subcontractor_id": "SUB005",
+      "trade": "earthwork",
+      "jobs": 29,
+      "late_rate": 0.414
+    },
+    {
+      "subcontractor_id": "SUB019",
+      "trade": "steel",
+      "jobs": 19,
+      "late_rate": 0.421
+    },
+    {
+      "subcontractor_id": "SUB022",
+      "trade": "facade",
+      "jobs": 36,
+      "late_rate": 0.444
+    },
+    {
+      "subcontractor_id": "SUB017",
+      "trade": "steel",
+      "jobs": 19,
+      "late_rate": 0.474
+    },
+    {
+      "subcontractor_id": "SUB001",
+      "trade": "earthwork",
+      "jobs": 28,
+      "late_rate": 0.5
+    },
+    {
+      "subcontractor_id": "SUB023",
+      "trade": "facade",
+      "jobs": 40,
+      "late_rate": 0.5
+    },
+    {
+      "subcontractor_id": "SUB018",
+      "trade": "steel",
+      "jobs": 18,
+      "late_rate": 0.5
+    },
+    {
+      "subcontractor_id": "SUB028",
+      "trade": "mep",
+      "jobs": 68,
+      "late_rate": 0.515
+    },
+    {
+      "subcontractor_id": "SUB020",
+      "trade": "steel",
+      "jobs": 24,
+      "late_rate": 0.583
+    },
+    {
+      "subcontractor_id": "SUB026",
+      "trade": "facade",
+      "jobs": 47,
+      "late_rate": 0.596
+    },
+    {
+      "subcontractor_id": "SUB016",
+      "trade": "steel",
+      "jobs": 23,
+      "late_rate": 0.609
+    },
+    {
+      "subcontractor_id": "SUB029",
+      "trade": "mep",
+      "jobs": 89,
+      "late_rate": 0.73
+    }
+  ],
+  "causes": {
+    "weather": 0.292,
+    "labour_shortage": 0.229,
+    "subcontractor": 0.2,
+    "material_delay": 0.11,
+    "change_order": 0.097,
+    "site_conditions": 0.072
+  },
+  "n_activities": 2581,
+  "significant_overrun_rate": 0.34017822549399457,
+  "overrun_days": {
+    "count": 2581.0,
+    "mean": 3.66,
+    "std": 4.68,
+    "min": -4.0,
+    "25%": 1.0,
+    "50%": 2.0,
+    "75%": 5.0,
+    "max": 35.0
+  },
+  "overrun_hist": {
+    "edges": [
+      -5,
+      -2,
+      1,
+      4,
+      7,
+      10,
+      13,
+      16,
+      19,
+      22,
+      25,
+      28,
+      31,
+      34,
+      37,
+      40
+    ],
+    "counts": [
+      11,
+      588,
+      1032,
+      459,
+      200,
+      118,
+      97,
+      41,
+      17,
+      10,
+      3,
+      2,
+      1,
+      2,
+      0
+    ]
+  },
+  "project_delay_hist": {
+    "edges": [
+      0,
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90,
+      100,
+      110,
+      120,
+      130,
+      140
+    ],
+    "counts": [
+      0,
+      3,
+      9,
+      17,
+      16,
+      22,
+      13,
+      24,
+      5,
+      7,
+      2,
+      1,
+      0,
+      1
+    ]
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "as_of": "2025-06-30",
+  "performance_last_90d": {
+    "resolved_activities": 74,
+    "recall": 0.381,
+    "precision": 0.727
+  },
+  "drift": [
+    {
+      "feature": "project_pct_activities_done",
+      "psi": 5.241,
+      "status": "investigate"
+    },
+    {
+      "feature": "start_slip_days",
+      "psi": 3.711,
+      "status": "investigate"
+    },
+    {
+      "feature": "is_outdoor",
+      "psi": 0.916,
+      "status": "investigate"
+    },
+    {
+      "feature": "expected_rain_days_outdoor",
+      "psi": 0.773,
+      "status": "investigate"
+    },
+    {
+      "feature": "num_floors_or_segments",
+      "psi": 0.603,
+      "status": "investigate"
+    },
+    {
+      "feature": "sub_prior_avg_overrun_ratio",
+      "psi": 0.43,
+      "status": "investigate"
+    },
+    {
+      "feature": "log_contract_value",
+      "psi": 0.398,
+      "status": "investigate"
+    },
+    {
+      "feature": "has_material_delivery",
+      "psi": 0.356,
+      "status": "investigate"
+    },
+    {
+      "feature": "supplier_prior_late_rate",
+      "psi": 0.334,
+      "status": "investigate"
+    },
+    {
+      "feature": "sub_prior_late_rate",
+      "psi": 0.231,
+      "status": "watch"
+    },
+    {
+      "feature": "project_late_rate_to_date",
+      "psi": 0.206,
+      "status": "watch"
+    },
+    {
+      "feature": "planned_duration_days",
+      "psi": 0.088,
+      "status": "stable"
+    },
+    {
+      "feature": "crew_fill_rate_4w",
+      "psi": 0.07,
+      "status": "stable"
+    },
+    {
+      "feature": "activity_change_order_known",
+      "psi": 0.022,
+      "status": "stable"
+    },
+    {
+      "feature": "expected_rain_days",
+      "psi": 0.021,
+      "status": "stable"
+    },
+    {
+      "feature": "monsoon_overlap_share",
+      "psi": 0.01,
+      "status": "stable"
+    },
+    {
+      "feature": "is_critical",
+      "psi": 0.0,
+      "status": "stable"
+    },
+    {
+      "feature": "total_float_days",
+      "psi": 0.0,
+      "status": "stable"
+    },
+    {
+      "feature": "change_orders_last_30d",
+      "psi": 0.0,
+      "status": "stable"
+    }
+  ],
+  "retrain_recommended": true
+}
