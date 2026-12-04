@@ -1,0 +1,46 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: projects
+      - name: activities
+      - name: subcontractors
+      - name: suppliers
+      - name: weather_daily
+      - name: resource_weekly
+      - name: change_orders
+      - name: material_deliveries
+
+models:
+  - name: stg_activities
+    description: One row per scheduled activity, with baseline and actual dates.
+    columns:
+      - name: activity_id
+        tests: [unique, not_null]
+      - name: project_id
+        tests:
+          - not_null
+          - relationships: {to: ref('stg_projects'), field: project_id}
+      - name: subcontractor_id
+        tests:
+          - relationships: {to: ref('stg_subcontractors'), field: subcontractor_id}
+      - name: phase
+        tests:
+          - accepted_values:
+              values: [site_prep, foundation, structure, envelope, mep, finishing, handover]
+      - name: planned_duration_days
+        tests: [not_null]
+  - name: stg_projects
+    columns:
+      - name: project_id
+        tests: [unique, not_null]
+  - name: stg_subcontractors
+    columns:
+      - name: subcontractor_id
+        tests: [unique, not_null]
+  - name: stg_weather
+    columns:
+      - name: date
+        tests: [unique, not_null]
