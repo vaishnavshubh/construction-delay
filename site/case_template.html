@@ -357,7 +357,7 @@ li{margin:4px 0;max-width:72ch}
  </div>
  <h3>How the impact was measured</h3>
  <div class="cols">
-  <p>"Delays went down after launch" isn't proof on its own: the monsoon could simply have been mild that year. In the recreation I wrote the measurement as a pilot: compare the change in delay at sites using the alerts with the change at similar sites that aren't, so anything that hits both groups, like weather, cancels out. Savings = days saved × (daily site overhead + daily contractual penalty), with both rates confirmed by finance.</p>
+  <p>"Delays went down after launch" isn't proof on its own: the monsoon could simply have been mild that year. In the recreation I wrote the measurement as a pilot: compare the change in delay at sites using the alerts with the change at similar sites that aren't, so anything that hits both groups, like weather, cancels out. Savings = days saved × (daily site overhead + daily contractual penalty), with both rates to be confirmed by the client's finance team.</p>
   <div class="why" style="margin-top:0"><b>Keeping it working after launch.</b> Every month the pipeline checks whether incoming data has shifted away from the training data and whether recall on finished activities is holding up. The two checks below show it working: healthy in late 2024, then flagging a retrain in mid-2025 when the mix of projects changed.</div>
  </div>
  <div class="mon" id="mon"></div>
@@ -511,7 +511,7 @@ if(D.model.shap){
   $('wf_s').textContent=`${WF.activity}: the riskiest activity in the test set. It starts from the average risk and adds each factor's push.`;
   const steps=[['average risk (base)',WF.base,0]].concat(WF.contrib.map(c=>[c.feature.replace(/_/g,' ')+' = '+c.value,c.shap,1]),[['all other factors',WF.other,1]]), mx=Math.max(...steps.map(x=>Math.abs(x[1])));
   $('f_wf').innerHTML=steps.map(([l,v,k])=>`<div class="r" style="grid-template-columns:minmax(0,15em) minmax(0,1fr) 4em"><span>${esc(l)}</span><div class="t" style="background:none;position:relative"><i class="${k&&v>0?'hi':''}" style="position:absolute;height:100%;${v>=0?'left:50%':'right:50%'};width:${Math.abs(v)/mx*50}%;${k?'':'background:var(--mute)'}"></i></div><span class="v">${v>0&&k?'+':''}${v.toFixed(2)}</span></div>`).join('');
-  $('wf_n').textContent=`Total = ${pct(WF.prob)} predicted risk. Orange pushes risk up, blue pulls it down.`;
+  $('wf_n').textContent=`Total = ${WF.prob>0.995?'over 99%':pct(WF.prob)} predicted risk. Orange pushes risk up, blue pulls it down.`;
   const top=SW.slice(0,2).map(f=>f.feature.replace(/_/g,' '));
   $('h_explain').textContent=`Explaining the predictions: ${top[0]} and ${top[1]} move risk the most`;
 } else {

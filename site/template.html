@@ -882,7 +882,7 @@ else {
   const steps = [['base (average)',WF.base,null]].concat(WF.contrib.map(c=>[c.feature.replace(/_/g,' ')+' = '+c.value,c.shap,1]),[['all other features',WF.other,1]]);
   const mx = Math.max(...steps.map(x=>Math.abs(x[1])));
   $('f_wf').innerHTML = steps.map(([l,v,k])=>`<div class="r" style="grid-template-columns:minmax(0,15em) minmax(0,1fr) 4em"><span>${esc(l)}</span><div class="t" style="background:none;position:relative"><i class="${k&&v>0?'hi':''}" style="position:absolute;height:100%;${v>=0?'left:50%':'right:50%'};width:${Math.abs(v)/mx*50}%;${k?'':'background:var(--mute)'}"></i></div><span class="v">${v>0&&k?'+':''}${v.toFixed(2)}</span></div>`).join('');
-  $('wf_n').textContent = `Total ${WF.logit.toFixed(2)} log-odds = ${pct(WF.prob)} predicted risk. Orange pushes risk up, blue pulls it down.`;
+  $('wf_n').textContent = `Total ${WF.logit.toFixed(2)} log-odds = ${WF.prob>0.995?'over 99%':pct(WF.prob)} predicted risk. Orange pushes risk up, blue pulls it down.`;
 }
 
 /* copy buttons */
