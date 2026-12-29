@@ -20,7 +20,7 @@ output goes to a Power BI dashboard that site managers use in their weekly plann
 | | Result |
 |---|---|
 | **Real (Alliant Infotech)** | **15% reduction** in project delays · **~$350K saved per year** for the client · higher client satisfaction · poor subcontractor performance and adverse weather identified as the main causes |
-| **Recreation (synthetic data, held-out 2024–2025 test set)** | **69%** of significant overruns flagged 3 weeks ahead · **77%** of alerts correct · overrun estimates within **2.3 days** (baseline 3.6) · project finish dates forecast within **~9 days** (vs 37 days assuming the current delay stays flat) |
+| **Recreation (synthetic data, held-out 2024–2025 test set)** | **69%** of significant overruns flagged 3 weeks ahead · **76%** of alerts correct · overrun estimates within **2.3 days** (baseline 3.6) · project finish dates forecast within **~9 days** (vs 37 days assuming the current delay stays flat) |
 
 ## The problem in one paragraph
 

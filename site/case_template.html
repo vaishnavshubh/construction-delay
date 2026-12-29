@@ -374,6 +374,23 @@ li{margin:4px 0;max-width:72ch}
  <div class="mon" id="mon"></div>
 </div></section>
 
+<section class="sheet band" id="recommendations"><div class="wrap">
+ <div class="shead"><span class="sno">10</span><div><h2>Recommendations: what I would do next with these results</h2></div></div>
+ <h3 style="margin-top:0">For the original project</h3>
+ <p>The client's two main causes of delay were poor subcontractor performance and bad weather. Delays fell by 15%, saving about $350,000 a year. These recommendations would protect that gain and extend it.</p>
+ <div class="cols">
+  <div class="card"><h4>Let past performance decide who gets critical work</h4><p>Review each subcontractor's record before awarding a job. Give reliable firms more work, and limit weaker ones to smaller or less time-sensitive packages until they improve. Publish the criteria and let firms challenge a rating. US and Canadian road agencies already <a href="https://www.fhwa.dot.gov/publications/research/infrastructure/14034/14034.pdf">tie the work a contractor can bid for to its performance ratings</a>.</p></div>
+  <div class="card"><h4>Plan each project around the monsoon</h4><p>Schedule foundations, structure and facade work for dry months where the sequence allows, and keep indoor work for the rains. Where outdoor work can't move, show a weather allowance in the plan and agree it with the project's client at the start.</p></div>
+  <div class="card"><h4>Give every flagged problem an owner and a date</h4><p>In the Monday meeting, record what is blocking each upcoming activity, who will clear it and by when. Then check whether it was cleared. On <a href="https://escholarship.org/content/qt1wr2c7mv/qt1wr2c7mv_noSplash_92155f1a8d9ae00eccc8eb5a5d9e49de.pdf">a San Francisco hospital renovation</a>, a review found that 12 of 13 promised dates had already passed.</p></div>
+  <div class="card"><h4>Judge success by finish dates and cost, not tasks ticked off</h4><p>The same renovation completed 93% of its weekly planned tasks and still suffered major delays. Report days late at handover and cost of delay each quarter, with finance confirming the daily cost.</p></div>
+ </div>
+ <h3>From the recreated project (synthetic data)</h3>
+ <p>These numbers show how I would size each decision, not what happened at the client. The table compares how often each cause appears, how many days it costs, and how often the model catches it.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Main cause logged</th><th class="n">Share of overrunning activities</th><th class="n">Share of days lost</th><th class="n">Significant overruns flagged, 2024–2025</th></tr></thead><tbody id="recrows"></tbody></table></div>
+ <p class="note" style="margin-top:8px">Days lost are credited in full to each activity's main cause, so they are approximate.</p>
+ <div id="reclist"></div>
+</div></section>
+
 <style>
 .skills{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .skills span{border:1px solid var(--rule);background:var(--bg);border-radius:16px;padding:5px 12px;font-size:14px}
@@ -383,7 +400,7 @@ li{margin:4px 0;max-width:72ch}
 .contact{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:14px;font-size:16px}
 </style>
 <section class="sheet band" id="lessons"><div class="wrap">
- <div class="shead"><span class="sno">10</span><div><h2>What I learned, and the skills this project shows</h2></div></div>
+ <div class="shead"><span class="sno">11</span><div><h2>What I learned, and the skills this project shows</h2></div></div>
  <div class="cols3">
   <div class="card"><h4>Define the decision first</h4><p>Asking managers what they would do with a three-week warning shaped everything: the target, the horizon and the dashboard. It also explains why the model predicts the activity's own overrun, not the delay the schedule already shows.</p></div>
   <div class="card"><h4>Guard against leakage</h4><p>A model fed the actual rainfall during an activity looks brilliant in testing and fails in real use. I built every feature only from what was knowable three weeks ahead (seasonal rain probability, job history up to that date), so the test results reflect real-world performance.</p></div>
@@ -434,7 +451,7 @@ const PH = [
  ['p1','Discover','problem, KPIs'],['p2','Architect','GCP design'],['p3','Engineer','warehouse, dbt'],['p4','Explore','EDA'],
  ['p5','Features','no leakage'],['p6','Model','LR, LightGBM'],['p7','Explain','SHAP, scorecard'],['p8','Deliver','Power BI, weekly job'],['p9','Measure','impact, drift']];
 $('stations').innerHTML = PH.map(([id,b,s],i)=>`<a class="st" href="#${id}"><i>${i+1}</i><b>${b}</b><span>${s}</span></a>`).join('');
-$('nav').innerHTML = [['summary','Summary'],['problem','Problem'],['approach','Approach'],['stack','Tech stack'],['findings','Findings'],['model','Model'],['explain','Explainability'],['dashboard','Dashboard'],['impact','Impact'],['lessons','Lessons'],['contact','Contact']].map(([i,n])=>`<a href="#${i}">${n}</a>`).join('');
+$('nav').innerHTML = [['summary','Summary'],['problem','Problem'],['approach','Approach'],['stack','Tech stack'],['findings','Findings'],['model','Model'],['explain','Explainability'],['dashboard','Dashboard'],['impact','Impact'],['recommendations','Recommendations'],['lessons','Lessons'],['contact','Contact']].map(([i,n])=>`<a href="#${i}">${n}</a>`).join('');
 
 /* cost strip + decomposition */
 const perDay = D.proj.avg_overhead + D.proj.avg_ld;
@@ -503,6 +520,18 @@ $('findlist').innerHTML=[
  `Subcontractors really do differ. After adjusting for small samples, <b>${worse}</b> are reliably worse than the company average and ${better} reliably better. The rest can't be told apart yet, so it would be unfair to penalise them.`
 ].map((t,i)=>`<div class="find"><b class="n">${i+1}</b><p>${t}</p></div>`).join('');
 $('h_find').textContent = `Findings: the monsoon drives outdoor overruns, and ${worse} subcontractors are reliably worse than average`;
+
+/* recommendations */
+const RC=D.rec, RN={weather:'Weather',change_order:'Change orders',material_delay:'Late materials',subcontractor:'Subcontractors',labour_shortage:'Labour shortages',site_conditions:'Site conditions'}, rc=k=>RC.causes.find(c=>c.cause===k);
+$('recrows').innerHTML=RC.causes.map(c=>`<tr><td><b>${RN[c.cause]}</b></td><td class="n" data-l="Activities">${pct(c.share_n)}</td><td class="n" data-l="Days lost">${pct(c.share_days)}</td><td class="n" data-l="Flagged">${c.sig?`${c.caught} of ${c.sig}`:'none occurred'}</td></tr>`).join('');
+$('reclist').innerHTML=[
+ `<b>Move outdoor work out of the monsoon, starting with work that has slack.</b> Only ${pct(RC.wet_share_n)} of outdoor activities start between June and September, but they cause ${pct(RC.wet_share_days)} of the outdoor days lost. Structural steel and facade installation are the first candidates. In the monsoon they overrun by ${pct(RC.steel.true)} and ${pct(RC.facade.true)}, against ${pct(RC.steel.false)} and ${pct(RC.facade.false)} in dry months. They typically have about three weeks of spare time, enough to move jobs that fall near the start or end of the rains. Build a weather allowance into the rest.`,
+ `<b>Track materials separately, because the model misses most late deliveries.</b> It flagged only ${rc('material_delay').caught} of the ${rc('material_delay').sig} significant overruns caused by materials. Keep a delivery log for every activity in the three-week plan, and confirm each delivery date with the supplier before the Monday meeting.`,
+ `<b>Control design changes before work starts.</b> Change orders affect few activities but cost about ${Math.round(rc('change_order').avg_days)} days each time they are the main cause. Require a schedule impact estimate before approving one, and freeze the design three weeks before an activity begins.`,
+ `<b>Act first on alerts that can move the finish date.</b> Of ${RC.alerts} alerts in the test period, ${RC.alerts_critical} were on critical activities, where any slip delays the project. Spend on extra crew there first. ${pct(1-DM.precision)} of alerts are false alarms, so begin with cheap steps such as a call or a resequence.`,
+ `<b>Compare subcontractors within their own trade before acting on a rating.</b> The scorecard flags ${RC.worse} firms as worse than the company average. Only ${RC.worse_in_trade} of them are also reliably worse than others in the same trade. Start improvement plans with those ${RC.worse_in_trade}, and collect more evidence on the rest.`,
+ `<b>Pilot, compare, then expand.</b> Run the alerts at some sites and compare the change in delays with similar sites that don't have them. Expand if days late and cost both improve, and retrain the model when the monthly checks call for it.`
+].map((t,i)=>`<div class="find"><b class="n">${i+1}</b><p>${t}</p></div>`).join('');
 
 /* model */
 $('h_model').textContent = `Model results: ${pct(DM.recall)} of significant overruns caught three weeks ahead, ${pct(DM.precision)} of alerts correct`;

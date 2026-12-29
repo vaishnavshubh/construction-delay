@@ -30,6 +30,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from sklearn.base import clone
 from sklearn.calibration import calibration_curve
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
@@ -73,6 +74,7 @@ test = df[df.snap_year >= 2024]                  # untouched until the very end
 FOLD_YEARS = [2021, 2022, 2023]                  # rolling-origin validation folds
 print(f"train {len(train):,} | test {len(test):,} | validation folds {FOLD_YEARS}")
 
+# each model clones this, so refitting one (e.g. on a validation fold) never changes another
 pre = ColumnTransformer([
     ("num", Pipeline([("imp", SimpleImputer(strategy="median")), ("sc", StandardScaler())]), NUM),
     ("cat", OneHotEncoder(handle_unknown="ignore"), CAT)])
@@ -80,11 +82,11 @@ pre = ColumnTransformer([
 
 def make_clf():
     if HAS_LGB:
-        return Pipeline([("pre", pre), ("m", lgb.LGBMClassifier(n_estimators=400, learning_rate=0.03,
+        return Pipeline([("pre", clone(pre)), ("m", lgb.LGBMClassifier(n_estimators=400, learning_rate=0.03,
                                                                 num_leaves=15, min_child_samples=20,
                                                                 subsample=0.8, subsample_freq=1, colsample_bytree=0.8,
                                                                 random_state=42, verbose=-1))])
-    return Pipeline([("pre", pre), ("m", HistGradientBoostingClassifier(
+    return Pipeline([("pre", clone(pre)), ("m", HistGradientBoostingClassifier(
         max_iter=400, learning_rate=0.03, max_leaf_nodes=15, min_samples_leaf=20,
         l2_regularization=1.0, random_state=42))])
 
@@ -92,11 +94,11 @@ def make_clf():
 def make_reg(quantile=None):
     if HAS_LGB:
         obj = dict(objective="quantile", alpha=quantile) if quantile else dict(objective="regression_l1")
-        return Pipeline([("pre", pre), ("m", lgb.LGBMRegressor(n_estimators=400, learning_rate=0.03,
+        return Pipeline([("pre", clone(pre)), ("m", lgb.LGBMRegressor(n_estimators=400, learning_rate=0.03,
                                                                num_leaves=15, random_state=42,
                                                                verbose=-1, **obj))])
     loss = dict(loss="quantile", quantile=quantile) if quantile else dict(loss="absolute_error")
-    return Pipeline([("pre", pre), ("m", HistGradientBoostingRegressor(
+    return Pipeline([("pre", clone(pre)), ("m", HistGradientBoostingRegressor(
         max_iter=400, learning_rate=0.03, max_leaf_nodes=15, min_samples_leaf=20,
         random_state=42, **loss))])
 
@@ -110,7 +112,7 @@ def baseline(d, table, fallback):
 
 # ---------------- classification ----------------
 y_tr, y_te = train.significant_overrun, test.significant_overrun
-make_logit = lambda: Pipeline([("pre", pre), ("m", LogisticRegression(C=0.5, max_iter=2000))])
+make_logit = lambda: Pipeline([("pre", clone(pre)), ("m", LogisticRegression(C=0.5, max_iter=2000))])
 
 
 def out_of_fold(make_model):
@@ -155,8 +157,8 @@ for name, (pv, pt) in probs.items():
         "threshold": round(t, 3),
         "pr_auc": round(average_precision_score(y_te, pt), 3),
         "roc_auc": round(roc_auc_score(y_te, pt), 3),
-        "recall": round(recall_score(y_te, pt >= t), 3),
-        "precision": round(precision_score(y_te, pt >= t), 3),
+        "recall": round(recall_score(y_te, pt >= t), 4),
+        "precision": round(precision_score(y_te, pt >= t), 4),
         "alerts_pct": round(float((pt >= t).mean()), 3),
         "brier": round(brier_score_loss(y_te, pt), 3),
     }

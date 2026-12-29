@@ -16,6 +16,7 @@ from pathlib import Path
 
 import joblib
 import pandas as pd
+from scipy.stats import beta
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "_site"
@@ -38,6 +39,34 @@ m = joblib.load(ROOT / "models/clf_overrun.joblib")
 p = m["model"].predict_proba(t[m["features"]])[:, 1]
 d["probs"] = [[round(float(a), 3), int(b)] for a, b in zip(p, t.significant_overrun)]
 d["threshold"] = m["threshold"]
+
+# numbers behind the recommendations section
+late = f[f.overrun_days > 0]
+t = t.assign(alert=p >= m["threshold"])
+sig = t[t.significant_overrun == 1]
+rows = []
+for cause, g in late.groupby("primary_delay_cause"):
+    s = sig[sig.primary_delay_cause == cause]
+    rows.append({"cause": cause, "share_n": len(g) / len(late),
+                 "share_days": float(g.overrun_days.sum() / late.overrun_days.sum()),
+                 "avg_days": float(g.overrun_days.mean()), "caught": int(s.alert.sum()), "sig": len(s)})
+out = f[f.is_outdoor == 1].assign(wet=lambda x: pd.to_datetime(x.actual_start).dt.month.between(6, 9))
+steel_facade = {n: out[out.activity_name == n].groupby("wet").overrun_ratio.mean().to_dict()
+                for n in ["Structural steel erection", "Facade installation"]}
+# is a firm also reliably worse than others in its own trade? (same method as the scorecard)
+done = f[pd.to_datetime(f.actual_finish) <= AS_OF]
+trade_rate = done.groupby("trade").significant_overrun.mean()
+sc = pd.read_csv(ROOT / "data/outputs/subcontractor_scorecard.csv")
+flagged = sc[sc.flag.str.startswith("Consistently worse")]
+k = 5
+pt = flagged.trade.map(trade_rate)
+low = beta.ppf(0.05, flagged.late_jobs + k * pt, flagged.jobs - flagged.late_jobs + k * (1 - pt))
+d["rec"] = {"causes": sorted(rows, key=lambda r: -r["share_days"]),
+            "wet_share_n": float(out.wet.mean()),
+            "wet_share_days": float(out[out.wet].overrun_days.sum() / out.overrun_days.sum()),
+            "steel": steel_facade["Structural steel erection"], "facade": steel_facade["Facade installation"],
+            "alerts": int(t.alert.sum()), "alerts_critical": int(t[t.alert].is_critical.sum()),
+            "worse": len(flagged), "worse_in_trade": int((low > pt).sum())}
 d["test_weeks"] = round((t.snapshot_date.max() - t.snapshot_date.min()).days / 7, 1)
 
 # weekly scoring outputs (dashboard mock-up)
